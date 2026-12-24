@@ -4,7 +4,7 @@ $ErrorActionPreference = "Stop"
 if ($Lab) { $Game = [IO.Path]::GetFullPath("$PSScriptRoot\..\..\NuclearOption-SnowLab\game") }
 $managed = "$Game\NuclearOption_Data\Managed"
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$refs = @('mscorlib','netstandard','System','System.Core','UnityEngine','UnityEngine.CoreModule','UnityEngine.PhysicsModule','UnityEngine.AudioModule','UnityEngine.InputLegacyModule','UnityEngine.ScreenCaptureModule','UnityEngine.ParticleSystemModule','UnityEngine.UIModule','Assembly-CSharp','Mirage','UniTask' | % { "$managed\$_.dll" }) + "$Game\BepInEx\core\BepInEx.dll", "$Game\BepInEx\core\0Harmony.dll"
+$refs = @('mscorlib','netstandard','System','System.Core','UnityEngine','UnityEngine.CoreModule','UnityEngine.PhysicsModule','UnityEngine.AudioModule','UnityEngine.InputLegacyModule','UnityEngine.ScreenCaptureModule','UnityEngine.ImageConversionModule','UnityEngine.ParticleSystemModule','UnityEngine.UIModule','Assembly-CSharp','Mirage','UniTask' | % { "$managed\$_.dll" }) + "$Game\BepInEx\core\BepInEx.dll", "$Game\BepInEx\core\0Harmony.dll"
 $out = "$PSScriptRoot\dist\NuclearChristmas.dll"; $extra = "/warn:4"; $files = @("$PSScriptRoot\src\*.cs")
 if ($Lab) { $out = "$Game\BepInEx\plugins\NuclearChristmas\NuclearChristmas.dll"; $files += "$PSScriptRoot\lab\*.cs"; $extra = "/define:LAB" }
 New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null

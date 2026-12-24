@@ -109,7 +109,7 @@ namespace NuclearChristmas
             Color haze = RenderSettings.fogColor;
             float grey = haze.grayscale;
             Color snow = new Color(Mathf.Lerp(haze.r, grey, 0.6f), Mathf.Lerp(haze.g, grey, 0.6f), Mathf.Lerp(haze.b, grey, 0.6f), 0f);
-            look.SetColor("_BaseColor", snow * 2.2f + new Color(0.003f, 0.003f, 0.003f, 1f));
+            look.SetColor("_BaseColor", snow * 2.2f + new Color(0.012f, 0.012f, 0.013f, 1f));
             bool inside = m.currentState == m.cockpitState;
             float near = inside ? 3.5f : 0.9f, pixel = 2f * Mathf.Tan(m.mainCamera.fieldOfView * Mathf.Deg2Rad / 2f) / Mathf.Max(Screen.height, 400) * 2f;
             float bx = Rest(drift.x - camera.x), by = Rest(-camera.y), bz = Rest(drift.z - camera.z);
@@ -181,9 +181,11 @@ namespace NuclearChristmas
                     Vector3 p = new Vector3(Round(a * 43.7f + drift.x * 1.1f - camera.x), Round(b * 17.3f - t * 1.6f - camera.y) * 0.45f, Round(c * 29.1f + drift.z * 1.1f - camera.z));
                     float away = p.magnitude;
                     all[i].position = at + p;
-                    all[i].startSize = 26f + 22f * Mathf.Repeat(a, 1f);
+                    float big = 26f + 22f * Mathf.Repeat(a, 1f);
+                    all[i].startSize = big;
                     all[i].rotation = -8f + 16f * Mathf.Repeat(b, 1f);
-                    all[i].startColor = new Color32(255, 255, 255, (byte)(255f * 0.2f * fall * Mathf.InverseLerp(16f, 34f, away) * Mathf.InverseLerp(Wide / 2f, Wide / 2f - 25f, away)));
+                    // Clear of the sea, which would cut them off in a straight line.
+                    all[i].startColor = new Color32(255, 255, 255, (byte)(255f * 0.13f * fall * Mathf.InverseLerp(big * 0.45f, big * 0.8f, camera.y + p.y) * Mathf.InverseLerp(16f, 34f, away) * Mathf.InverseLerp(Wide / 2f, Wide / 2f - 25f, away)));
                     all[i].remainingLifetime = 1000f; all[i].startLifetime = 1000f;
                 }
                 system.SetParticles(all, Many);

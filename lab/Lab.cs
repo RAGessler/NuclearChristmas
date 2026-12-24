@@ -160,6 +160,14 @@ namespace NuclearChristmas
                     if (k.ContainsKey("views") && !k["views"].Split(',').Contains(v.Name)) continue;
                     now = v; flown = Vector3.zero;
                     yield return new WaitForSecondsRealtime(wait);
+                    if (k.ContainsKey("film"))
+                    {
+                        // Every frame of the game a frame of the film, however long it takes to save.
+                        Time.captureFramerate = (int)F("rate", 20f);
+                        for (int z = 0; z < 6; z++) yield return null;
+                        for (int z = 0; z < (int)F("film", 60f); z++) { yield return new WaitForEndOfFrame(); Texture2D shot = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(LabPlugin.Folder, "film_" + k["name"] + "_" + v.Name + "_" + z.ToString("000") + ".jpg"), shot.EncodeToJPG(95)); Destroy(shot); yield return null; }
+                        Time.captureFramerate = 0; continue;
+                    }
                     if (k.ContainsKey("time")) { yield return Measure(k["name"] + " " + v.Name, F("time", 3f)); continue; }
                     ScreenCapture.CaptureScreenshot(Path.Combine(LabPlugin.Folder, k["name"] + "_" + v.Name + ".png"));
                     yield return new WaitForSecondsRealtime(0.25f);
