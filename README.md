@@ -12,6 +12,8 @@ A Nuclear Option mod that brings winter: snow that builds up on the ground durin
 - **Passing snowstorms** in single player: now and then one comes over for 6 to 11 minutes, whatever the mission's weather.
 - **Christmas**, from 1 December to 6 January: coloured lights on airbase buildings, city towers, factories and ships, and a decorated tree at each airbase that has room.
 
+![Christmas tree in falling snow](docs/storm/tree-close.gif)
+
 ![Build-up](docs/build-up.jpg)
 
 ## Good to know
