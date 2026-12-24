@@ -29,7 +29,7 @@ namespace NuclearChristmas
         internal static string Note = "";
         internal static readonly List<GlobalPosition> Trees = new List<GlobalPosition>();
 
-        private static readonly Color32[] Colours = { new Color32(255, 40, 25, 255), new Color32(40, 255, 60, 255), new Color32(255, 170, 40, 255), new Color32(50, 110, 255, 255), new Color32(255, 60, 200, 255) };
+        private static readonly Color32[] Colours = { new Color32(232, 72, 50, 255), new Color32(255, 196, 128, 255), new Color32(84, 184, 92, 255), new Color32(240, 158, 74, 255), new Color32(78, 128, 224, 255) }; // painted glass over a warm bulb, not neon
 
         internal static bool InSeason()
         {
@@ -67,6 +67,7 @@ namespace NuclearChristmas
                 Note = places.Sum(p => p.Bulbs.Count) + " lights: " + places.Count(p => p.Base != null) + " airbases, " + places.Where(p => p.Base == null && p.Ship == null).Sum(p => p.Bulbs.Select(q => q.House).Distinct().Count()) + " big buildings, " + places.Count(p => p.Ship != null) + " ships; " + Trees.Count + " trees";
                 Plugin.Log.LogInfo(Note);
             }
+            glow.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0f) * (3.3f * Plugin.Glow.Value) + new Color(0f, 0f, 0f, 1f));
             Camera c = Camera.main;
             if (c != null) foreach (Place p in places) Twinkle(p, c.transform.position);
         }
@@ -355,7 +356,7 @@ namespace NuclearChristmas
                 taken.Add(best);
                 p.Bulbs.Add(new Bulb { At = root.InverseTransformPoint(tree.transform.TransformPoint(tips[best] + Vector3.up * 0.16f + new Vector3(tips[best].x, 0f, tips[best].z).normalized * 0.2f)), Colour = Colours[i % Colours.Length], Size = 0.36f, Beat = i * 1.7f });
             }
-            p.Bulbs.Add(new Bulb { At = root.InverseTransformPoint(foot + Vector3.up * (tall + 0.7f)), Colour = new Color32(255, 200, 90, 20), Size = 2.8f, Beat = -1f });
+            p.Bulbs.Add(new Bulb { At = root.InverseTransformPoint(foot + Vector3.up * (tall + 0.7f)), Colour = new Color32(255, 205, 125, 16), Size = 2.4f, Beat = -1f });
             Star(tree.transform, tall + 0.75f);
             Trees.Add(foot.ToGlobalPosition());
         }
@@ -364,7 +365,7 @@ namespace NuclearChristmas
         // Five points, thick in the middle, seen from every side.
         private void Star(Transform on, float up)
         {
-            if (gold == null) { gold = Plain(new Color(1f, 0.78f, 0.2f)); if (gold == null) return; gold.EnableKeyword("_EMISSION"); gold.SetColor("_EmissionColor", new Color(3f, 1.9f, 0.4f)); }
+            if (gold == null) { gold = Plain(new Color(1f, 0.78f, 0.2f)); if (gold == null) return; gold.EnableKeyword("_EMISSION"); gold.SetColor("_EmissionColor", new Color(1.5f, 1.05f, 0.4f)); }
             List<Vector3> v = new List<Vector3>(); List<int> t = new List<int>();
             for (int i = 0; i < 10; i++)
             {
@@ -533,7 +534,7 @@ namespace NuclearChristmas
             foreach (Bulb b in p.Bulbs)
             {
                 if (!ReferenceEquals(b.House, null) && Gone(b.House)) continue; // with the building
-                float shine = b.Beat < 0f ? 1f : 0.55f + 0.45f * Mathf.Sin(t * 2.2f + b.Beat * 4f);
+                float shine = b.Beat < 0f ? 1f : 0.82f + 0.18f * Mathf.Sin(t * 1.3f + b.Beat * 4f);
                 if (wide > b.Size) shine *= Mathf.Max(0.12f, b.Size / wide);
                 Color32 c = b.Colour; c.a = (byte)(c.a * shine);
                 p.Now[n].position = b.At; p.Now[n].startSize = b.Size; p.Now[n].startColor = c; p.Now[n].startLifetime = p.Now[n].remainingLifetime = 1000f;

@@ -55,3 +55,7 @@ Cost on Heartland at 1280 x 720, on a computer that was also doing other work: l
 Not tested: lights on ships that break apart, and everything listed as not tested above.
 
 The game's own ground snow is a fixed pure white that its shader has no setting for. So it now only does the peaks and the first patches; below that the mod paints the ground's own pictures.
+
+# 0.2.1, 24 December 2026
+
+Softer Christmas lights: warmer, less saturated colours, about half the glow, a calmer twinkle, and a `LightBrightness` setting. Compared with 0.2.0 by night and at dusk on the tree, the city from near and far, and a frigate.

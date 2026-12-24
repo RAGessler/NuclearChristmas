@@ -50,6 +50,7 @@ In `BepInEx\config\ragessler.nuclearchristmas.cfg`, made the first time you star
 | `FallingSnow`, `Flakes` | true, 5000 | Falling snow. Fewer flakes if it costs you frames |
 | `VisibilityKm` | 6 | How far you see in the worst storm. 0: the game's own haze |
 | `Decorations`, `Tree` | December, true | Christmas: Off, December or Always |
+| `LightBrightness` | 1 | How strongly the Christmas lights shine |
 | `BigBuildings`, `Ships` | true | Lights on towers and factories, and on ships |
 
 ## Build

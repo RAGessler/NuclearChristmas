@@ -10,7 +10,7 @@ namespace NuclearChristmas
 {
     public enum StartSnow { Remember, Bare, Light, Half, Full }
 
-    [BepInPlugin(Id, "Nuclear Christmas", "0.2.0")]
+    [BepInPlugin(Id, "Nuclear Christmas", "0.2.1")]
     public class Plugin : BaseUnityPlugin
     {
         public const string Id = "ragessler.nuclearchristmas";
@@ -19,7 +19,7 @@ namespace NuclearChristmas
         internal static ConfigEntry<bool> On, Trees, Fields, Bushes, Falling, Tree, Big, Ships, Passing;
         internal static ConfigEntry<Season> Christmas;
         internal static ConfigEntry<StartSnow> Start;
-        internal static ConfigEntry<float> BuildUp, Melt, Threshold, First, Between, Paved, Roofs, Bright, Sight;
+        internal static ConfigEntry<float> BuildUp, Melt, Threshold, First, Between, Paved, Roofs, Bright, Glow, Sight;
         internal static ConfigEntry<int> Flakes;
         internal static ConfigEntry<KeyboardShortcut> More, Less;
 
@@ -48,6 +48,7 @@ namespace NuclearChristmas
 
             Christmas = Config.Bind("Christmas", "Decorations", Season.December, "Coloured lights on buildings and ships, and a tree at every airbase. December: from 1 December to 6 January.");
             Tree = Config.Bind("Christmas", "Tree", true, "A decorated tree at airbases with room for one. It is only a picture: nothing can hit it.");
+            Glow = Config.Bind("Christmas", "LightBrightness", 1f, new ConfigDescription("How strongly the Christmas lights shine.", new AcceptableValueRange<float>(0.2f, 3f)));
             Big = Config.Bind("Christmas", "BigBuildings", true, "Lights on city towers, factories and other big buildings away from the airbases.");
             Ships = Config.Bind("Christmas", "Ships", true, "Lights on ships. They go out when the ship is sunk.");
 
