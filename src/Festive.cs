@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
-namespace Whiteout
+namespace NuclearChristmas
 {
     public enum Season { Off, December, Always }
 
@@ -55,7 +55,7 @@ namespace Whiteout
             glow = Flurry.See(true);
             if (glow == null || Datum.origin == null) return;
             made.Add(glow);
-            root = new GameObject("Whiteout Christmas").transform;
+            root = new GameObject("NuclearChristmas lights").transform;
             root.SetParent(Datum.origin, false); // goes along when the game moves its world about
             root.position = new GlobalPosition(0f, 0f, 0f).ToLocalPosition();
             green = Plain(new Color(0.05f, 0.24f, 0.09f)); white = Plain(new Color(0.85f, 0.89f, 0.95f)); brown = Plain(new Color(0.14f, 0.08f, 0.04f));
@@ -173,7 +173,7 @@ namespace Whiteout
         private void Build(Place p, Vector3 foot)
         {
             const float tall = 16f;
-            GameObject tree = new GameObject("Whiteout tree");
+            GameObject tree = new GameObject("NuclearChristmas tree");
             tree.transform.SetParent(root, false);
             tree.transform.position = foot;
             Cones(tree.transform, "needles", green, new[] { new Vector3(4.6f, 1.6f, 7.2f), new Vector3(3.8f, 4.6f, 10.2f), new Vector3(2.9f, 7.8f, 13f), new Vector3(1.9f, 11f, tall) }, 1f);
@@ -202,7 +202,7 @@ namespace Whiteout
                 v.AddRange(new[] { p, f, q, q, -f, p });
                 for (int k = 0; k < 6; k++) t.Add(i * 6 + k);
             }
-            Mesh m = new Mesh { name = "Whiteout star", hideFlags = HideFlags.HideAndDontSave };
+            Mesh m = new Mesh { name = "NuclearChristmas star", hideFlags = HideFlags.HideAndDontSave };
             m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds();
             made.Add(m);
             for (int i = 0; i < 2; i++)
@@ -231,7 +231,7 @@ namespace Whiteout
                     for (int k = 0; k < 6; k++) t.Add(from + i * 6 + k);
                 }
             }
-            Mesh m = new Mesh { name = "Whiteout " + name, hideFlags = HideFlags.HideAndDontSave };
+            Mesh m = new Mesh { name = "NuclearChristmas " + name, hideFlags = HideFlags.HideAndDontSave };
             m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds();
             made.Add(m);
             GameObject go = new GameObject(name);

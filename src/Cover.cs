@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
-namespace Whiteout
+namespace NuclearChristmas
 {
     // Everything that turns white, and how to turn it back.
     internal sealed class Cover

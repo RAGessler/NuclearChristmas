@@ -6,7 +6,7 @@ using BepInEx;
 using NuclearOption.Networking;
 using UnityEngine;
 
-namespace Whiteout
+namespace NuclearChristmas
 {
     // How much snow lies, from bare (0) to full (1): builds up in bad weather, melts in good, and is remembered for each map.
     internal sealed class Snow : MonoBehaviour

@@ -6,14 +6,14 @@ using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
 
-namespace Whiteout
+namespace NuclearChristmas
 {
     public enum StartSnow { Remember, Bare, Light, Half, Full }
 
-    [BepInPlugin(Id, "Whiteout", "0.1.0")]
+    [BepInPlugin(Id, "Nuclear Christmas", "0.1.0")]
     public class Plugin : BaseUnityPlugin
     {
-        public const string Id = "ragessler.whiteout";
+        public const string Id = "ragessler.nuclearchristmas";
         internal static ManualLogSource Log;
 
         internal static ConfigEntry<bool> On, Trees, Fields, Bushes, Falling, Tree, Passing;
@@ -50,7 +50,7 @@ namespace Whiteout
 
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) { Logger.LogInfo("no graphics, nothing to do"); return; }
             Harmony h = new Harmony(Id); h.PatchAll(typeof(Haze)); h.PatchAll(typeof(NoThunder));
-            GameObject go = new GameObject("Whiteout");
+            GameObject go = new GameObject("NuclearChristmas");
             go.hideFlags = HideFlags.HideAndDontSave;
             DontDestroyOnLoad(go);
             go.AddComponent<Snow>();

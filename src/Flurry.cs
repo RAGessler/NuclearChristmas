@@ -2,7 +2,7 @@ using HarmonyLib;
 using NuclearOption.Networking;
 using UnityEngine;
 
-namespace Whiteout
+namespace NuclearChristmas
 {
     // Falling snow. The flakes live in a box that goes with the camera: one that leaves on one side comes in on the other, so it works at any speed.
     [DefaultExecutionOrder(32100)]
@@ -25,7 +25,7 @@ namespace Whiteout
             if (system != null) return true;
             look = See(false);
             if (look == null) { if (Used == "") { Used = "none"; Plugin.Log.LogWarning("found nothing to draw falling snow with"); } return false; }
-            GameObject go = new GameObject("Whiteout flakes");
+            GameObject go = new GameObject("NuclearChristmas flakes");
             go.transform.SetParent(transform, false);
             system = go.AddComponent<ParticleSystem>();
             system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -47,7 +47,7 @@ namespace Whiteout
             Material best = null; int score = 0;
             foreach (Material m in Resources.FindObjectsOfTypeAll<Material>())
             {
-                if (m == null || m.shader == null || m.renderQueue < 2900 || m.name.StartsWith("Whiteout")) continue;
+                if (m == null || m.shader == null || m.renderQueue < 2900 || m.name.StartsWith("NuclearChristmas")) continue;
                 int s = m.shader.name == "CloudAware/Particles/Unlit" || m.shader.name == "Universal Render Pipeline/Particles/Unlit" ? 8 : m.shader.name == "Universal Render Pipeline/Particles/Simple Lit" ? 4 : 0;
                 if (s == 0 || m.IsKeywordEnabled("_DISTORTION_ON") || m.IsKeywordEnabled("_FLIPBOOKBLENDING_ON") || m.IsKeywordEnabled("_FADING_ON") || m.IsKeywordEnabled("_COLORCOLOR_ON")) continue;
                 if (m.HasProperty("_Blend") && m.GetFloat("_Blend") == 0f) s += 8;
@@ -55,14 +55,14 @@ namespace Whiteout
             }
             if (best == null) return null;
             if (!shining) Used = best.name + " / " + best.shader.name + " / " + string.Join(" ", best.shaderKeywords);
-            Material copy = new Material(best) { name = "Whiteout flake", hideFlags = HideFlags.HideAndDontSave };
+            Material copy = new Material(best) { name = "NuclearChristmas flake", hideFlags = HideFlags.HideAndDontSave };
             Texture2D dot = new Texture2D(32, 32, TextureFormat.RGBA32, true) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
             for (int x = 0; x < 32; x++) for (int y = 0; y < 32; y++) dot.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.SmoothStep(1f, 0f, new Vector2(x - 15.5f, y - 15.5f).magnitude / 15.5f)));
             dot.Apply();
             copy.SetTexture("_BaseMap", dot);
             if (!shining && copy.HasProperty("_Blend")) Used += " / blend " + copy.GetFloat("_Blend");
             if (copy.HasProperty("_EmissionColor")) copy.SetColor("_EmissionColor", Color.black);
-            if (shining) { copy.name = "Whiteout light"; copy.SetColor("_BaseColor", new Color(6f, 6f, 6f, 1f)); }
+            if (shining) { copy.name = "NuclearChristmas light"; copy.SetColor("_BaseColor", new Color(6f, 6f, 6f, 1f)); }
             return copy;
         }
 

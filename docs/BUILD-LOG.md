@@ -1,6 +1,6 @@
 # Build log, night of 23 to 24 December 2026
 
-Everything was tested in a separate copy of the game (`NuclearOption-SnowLab`), unattended. Nothing was installed in the real game and nothing was published.
+Everything was tested in a separate copy of the game (`NuclearOption-SnowLab`), unattended. The mod was called Whiteout at the time and got its present name afterwards.
 
 ## Tested
 

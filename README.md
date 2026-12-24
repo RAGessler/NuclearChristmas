@@ -1,4 +1,4 @@
-# Whiteout
+# Nuclear Christmas
 
 A Nuclear Option mod that brings winter: snow that builds up on the ground during bad weather and stays there, snowstorms, and Christmas lights at the airbases.
 
@@ -25,11 +25,11 @@ A Nuclear Option mod that brings winter: snow that builds up on the ground durin
 
 ## Install
 
-Needs BepInEx 5. Copy `Whiteout.dll` into `Nuclear Option\BepInEx\plugins\Whiteout\`.
+Needs BepInEx 5. Download [`NuclearChristmas.dll`](https://github.com/RAGessler/NuclearChristmas/raw/main/dist/NuclearChristmas.dll) and put it in `Nuclear Option\BepInEx\plugins\NuclearChristmas\`.
 
 ## Settings
 
-In `BepInEx\config\ragessler.whiteout.cfg`, made the first time you start the game with the mod.
+In `BepInEx\config\ragessler.nuclearchristmas.cfg`, made the first time you start the game with the mod.
 
 | Setting | Normal | What it does |
 |---|---|---|
@@ -49,4 +49,4 @@ In `BepInEx\config\ragessler.whiteout.cfg`, made the first time you start the ga
 
 ## Build
 
-`build.ps1` builds `dist\Whiteout.dll` against your own copy of the game. No Unity and no .NET SDK needed.
+`build.ps1` builds `dist\NuclearChristmas.dll` against your own copy of the game. No Unity and no .NET SDK needed.

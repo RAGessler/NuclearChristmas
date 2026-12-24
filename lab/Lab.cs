@@ -11,10 +11,10 @@ using NuclearOption.Networking;
 using NuclearOption.SavedMission;
 using UnityEngine;
 
-namespace Whiteout
+namespace NuclearChristmas
 {
     // Test tool, never shipped: runs a list of situations and photographs each from fixed viewpoints. Idle without the SNOW_JOB environment variable.
-    [BepInPlugin("ragessler.whiteoutlab", "Whiteout Lab", "0.1.0")]
+    [BepInPlugin("ragessler.nuclearchristmaslab", "Nuclear Christmas Lab", "0.1.0")]
     [BepInDependency(Plugin.Id)]
     public class LabPlugin : BaseUnityPlugin
     {
@@ -24,8 +24,8 @@ namespace Whiteout
             Folder = Environment.GetEnvironmentVariable("SNOW_JOB");
             if (string.IsNullOrEmpty(Folder)) return;
             Application.runInBackground = true;
-            Harmony h = new Harmony("ragessler.whiteoutlab"); h.PatchAll(typeof(NoSteam)); h.PatchAll(typeof(NoSteamName));
-            GameObject go = new GameObject("WhiteoutLab"); go.hideFlags = HideFlags.HideAndDontSave; DontDestroyOnLoad(go); go.AddComponent<Lab>();
+            Harmony h = new Harmony("ragessler.nuclearchristmaslab"); h.PatchAll(typeof(NoSteam)); h.PatchAll(typeof(NoSteamName));
+            GameObject go = new GameObject("NuclearChristmasLab"); go.hideFlags = HideFlags.HideAndDontSave; DontDestroyOnLoad(go); go.AddComponent<Lab>();
         }
     }
     [HarmonyPatch(typeof(SteamManager), "ClientInit")]
@@ -168,7 +168,7 @@ namespace Whiteout
         private static string State()
         {
             int ours = 0, all = 0; string levels = "";
-            foreach (Material x in Resources.FindObjectsOfTypeAll<Material>()) { if (x.shader == null || x.name.StartsWith("Whiteout")) continue; all++; foreach (int id in x.GetTexturePropertyNameIDs()) { Texture t = x.GetTexture(id); if (t != null && (t.name.EndsWith(" with snow") || t.name == "snow by height")) ours++; } if (x.shader.name == "Shader Graphs/TerrainShader2" && x.HasProperty("_snow_level")) levels += " " + x.GetFloat("_snow_level").ToString("0.00", Plain); }
+            foreach (Material x in Resources.FindObjectsOfTypeAll<Material>()) { if (x.shader == null || x.name.StartsWith("NuclearChristmas")) continue; all++; foreach (int id in x.GetTexturePropertyNameIDs()) { Texture t = x.GetTexture(id); if (t != null && (t.name.EndsWith(" with snow") || t.name == "snow by height")) ours++; } if (x.shader.name == "Shader Graphs/TerrainShader2" && x.HasProperty("_snow_level")) levels += " " + x.GetFloat("_snow_level").ToString("0.00", Plain); }
             return "map " + (Snow.Map != null ? Snow.Map.name : "none") + " snow " + Snow.Amount.ToString("0.000", Plain) + ", pictures of ours in use " + ours + " of " + all + " materials, copies " + Resources.FindObjectsOfTypeAll<RenderTexture>().Count(t => t.name.EndsWith(" with snow")) + " (" + Paint.Bytes / 1048576 + " MB), ground levels" + levels;
         }
 

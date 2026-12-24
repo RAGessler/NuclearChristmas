@@ -42,4 +42,4 @@ def errors(*dirs):
     for f in [d/'game.log' for d in dirs]+list(GAME.glob('BepInEx/LogOutput.log*')):
         if not f.exists(): continue
         for l in f.read_text(errors='replace').splitlines():
-            if ('Whiteout' in l and ('Error' in l or 'Warning' in l)) or 'Exception' in l or 'snow on' in l: print('!!',l[:300])
+            if ('Nuclear Christmas' in l and ('Error' in l or 'Warning' in l)) or 'Exception' in l or 'snow on' in l: print('!!',l[:300])

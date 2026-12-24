@@ -1,7 +1,7 @@
 using HarmonyLib;
 using UnityEngine;
 
-namespace Whiteout
+namespace NuclearChristmas
 {
     // Few of the game's missions have weather bad enough for a proper snowstorm, so now and then one passes over. Single player only: in multiplayer the weather is everybody's.
     internal sealed class Storms : MonoBehaviour

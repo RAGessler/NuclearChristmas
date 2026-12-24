@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Whiteout
+namespace NuclearChristmas
 {
     // A copy of one of the game's pictures with snow painted over it. The picture itself is never changed.
     internal sealed class Paint
