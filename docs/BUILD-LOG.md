@@ -39,3 +39,19 @@ Graphics memory for the snowy pictures: 80 to 230 MB depending on the map.
 - Ignus has an empty snow map. Its islands are packed into one picture, so the mod reads the islands' meshes back from the graphics card and makes a map from their height.
 - Other surfaces have no snow setting. The mod paints snow over a copy of their picture and hangs that up instead.
 - Only 2 of the game's roughly 40 built-in missions have weather above 0.6, hence the low `SnowsAbove` and the passing storms.
+
+# 0.2.0, 24 December 2026
+
+| Changed | How it was checked |
+|---|---|
+| Lights on towers, factories and other big buildings | Pictures by day, dusk and night on Heartland (296 buildings) and Ignus (81) |
+| Lights on ships, moving with them | All eight kinds of ship. They go out when the ship is sunk |
+| Softer snow with the shape of the land showing, and a brightness setting | All three maps at four or more stages. Noon ground on Heartland went from 244 to about 218 of 255 |
+| Falling snow: smaller, uneven flakes that drift each in their own way, faint curtains further off | Before and after, standing, flying, in the cockpit |
+| A Christmas tree with real branches | Close up by day, dusk and night |
+
+Cost on Heartland at 1280 x 720, on a computer that was also doing other work: lights within the noise of the measurement; falling snow at the height of a storm about 1 to 1.4 ms, was 0.8. Leaving a mission still gives back all of the mod's picture memory. Graphics memory for the snowy pictures on Heartland: 230 MB.
+
+Not tested: lights on ships that break apart, and everything listed as not tested above.
+
+The game's own ground snow is a fixed pure white that its shader has no setting for. So it now only does the peaks and the first patches; below that the mod paints the ground's own pictures.

@@ -45,11 +45,11 @@ namespace NuclearChristmas
             {
                 if (m == null || m.shader == null || !known.Add(m)) continue;
                 string shader = m.shader.name, name = m.name.Replace(" (Instance)", "");
-                if (m.HasProperty(Level)) { if (shader == "Shader Graphs/TerrainShader2") { Keep(m, Level, 'n'); Keep(m, Mask, 'p'); ground.Add(m); } continue; }
+                if (m.HasProperty(Level)) { if (shader == "Shader Graphs/TerrainShader2") { Keep(m, Level, 'n'); Keep(m, Mask, 'p'); ground.Add(m); Ground(m); } continue; }
                 if (m.HasProperty("_ColorLush") && m.HasProperty("_ColorAltitude"))
                 {
                     // Only a dusting on the leaves' own picture: more, and they turn into flat shapes wherever the sun is not on them.
-                    Func<float> share = () => Plugin.Trees.Value ? 0.6f : 0f, dust = () => Plugin.Trees.Value ? 0.26f : 0f;
+                    Func<float> share = () => Plugin.Trees.Value ? 0.6f : 0f, dust = () => Plugin.Trees.Value ? 0.42f : 0f;
                     Hang(m, "_BaseMap", dust, true);
                     Tint(m, "_ColorLush", Frost, share); Tint(m, "_ColorAltitude", Frost, share); Tint(m, "_BaseColor", Frost, share);
                 }
@@ -72,6 +72,17 @@ namespace NuclearChristmas
             foreach (GrassRenderer g in Object.FindObjectsByType<GrassRenderer>(FindObjectsSortMode.None)) if (g.config != null && !grass.ContainsKey(g)) grass[g] = (GrassRenderer.GrassConfig[])g.config.Clone();
         }
 
+        // The game's own ground snow is the purest white there is, which glares in the sun and hides the shape of the land, and nothing in its shader makes it darker. So it only does the peaks and the first patches; the rest is painted.
+        private static readonly string[] Soil = { "_tile_basecolor", "_layer0_macro_b", "_layer0_micro_b", "_layer1_macro_b", "_layer1_micro_b", "_grass_macro_b", "_grass_micro_b", "_rocky_macro_b", "_rocky_micro_b", "_cliff_macro_b", "_veg_color" };
+        private void Ground(Material m)
+        {
+            foreach (string p in Soil) Hang(m, p, Soiled, false, false, 1024); // under snow there is little left to see of them
+            Hang(m, "_grass_splat", Grown, false, true, 512); // where grass grows it is green whatever its picture
+            Tint(m, "_shrub_tint", Color.white, Soiled); Tint(m, "_rock_tint", Color.white, Soiled);
+        }
+        private static float Soiled() { return 0.93f; }
+        private static float Grown() { return 1f; }
+
         // The colour pictures of a material, whatever its shader calls them.
         private static IEnumerable<string> Pictures(Material m)
         {
@@ -82,17 +93,17 @@ namespace NuclearChristmas
             }
         }
 
-        private void Hang(Material m, string property, Func<float> share, bool patchy)
+        private void Hang(Material m, string property, Func<float> share, bool patchy, bool wipe = false, int most = 2048)
         {
             int id = Shader.PropertyToID(property);
             if (!m.HasProperty(id)) return;
             Texture t = m.GetTexture(id);
             if (t == null || !(t is Texture2D)) return;
             Keep(m, id, 'p');
-            string key = t.GetInstanceID() + (patchy ? "p" : "") + share.Method.Name;
+            string key = t.GetInstanceID() + (patchy ? "p" : "") + (wipe ? "w" : "") + share.Method.Name;
             Hung h;
             if (!paints.TryGetValue(key, out h)) paints[key] = h = new Hung { Share = share };
-            if (h.Paint == null && Paint.Ready) h.Paint = new Paint(t, patchy);
+            if (h.Paint == null && Paint.Ready) h.Paint = new Paint(t, patchy, wipe, most);
             if (h.Paint != null) hangings.Add(new KeyValuePair<Material, KeyValuePair<int, Hung>>(m, new KeyValuePair<int, Hung>(id, h)));
         }
 
@@ -130,15 +141,15 @@ namespace NuclearChristmas
         internal void Show(float amount)
         {
             white = amount;
+            float low = Mathf.SmoothStep(0f, 1f, early ? Mathf.InverseLerp(0.08f, 0.35f, amount) : Mathf.InverseLerp(0.5f, 0.8f, amount));
             foreach (Material m in ground)
             {
                 if (m == null) continue;
                 Old o = old[Key(m, Level)];
-                m.SetFloat(Level, o.Number + Run.Evaluate(amount));
+                m.SetFloat(Level, o.Number + Run.Evaluate(amount) * (1f - low));
                 if (heights.Picture != null && HeightMask.Replaces(old[Key(m, Mask)].Picture)) m.SetTexture(Mask, amount > 0f ? heights.Picture : old[Key(m, Mask)].Picture);
             }
             // The rest lies mostly in the lowlands: it follows once the ground round it turns white.
-            float low = Mathf.SmoothStep(0f, 1f, early ? Mathf.InverseLerp(0.08f, 0.35f, amount) : Mathf.InverseLerp(0.5f, 0.8f, amount));
             lowNow = low;
             // The first time all at once, after that one picture a frame.
             foreach (Hung h in paints.Values) if (h.Paint != null && low * h.Share() > 0f) { if (!h.Paint.Fresh) h.Paint.Draw(low * h.Share()); else if (!waiting.Contains(h)) waiting.Enqueue(h); }
@@ -177,7 +188,7 @@ namespace NuclearChristmas
                 for (int i = 0; i < p.Value.Length; i++)
                 {
                     GrassRenderer.GrassConfig c = p.Value[i];
-                    c.BaseColor = Color.Lerp(c.BaseColor, new Color(1f, 1f, 1f, c.BaseColor.a), low);
+                    c.BaseColor = Color.Lerp(c.BaseColor, new Color(0.8f, 0.82f, 0.84f, c.BaseColor.a), low);
                     c.Y_Scale *= 1f - 0.45f * low;
                     p.Key.config[i] = c;
                 }

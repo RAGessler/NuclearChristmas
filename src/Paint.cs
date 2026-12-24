@@ -10,8 +10,8 @@ namespace NuclearChristmas
         private static Material brush;
         private static readonly int Src = Shader.PropertyToID("_SrcBlend"), Dst = Shader.PropertyToID("_DstBlend");
         private readonly Texture source;
-        private readonly bool patchy;
-        private float drawn = -1f;
+        private readonly bool patchy, wipe;
+        private float drawn = -1f, bright;
         internal readonly RenderTexture Copy;
 
         internal static bool Ready
@@ -22,18 +22,16 @@ namespace NuclearChristmas
                 Shader s = Shader.Find("Hidden/Internal-Colored");
                 if (s == null) return false;
                 brush = new Material(s) { hideFlags = HideFlags.HideAndDontSave };
-                brush.SetInt(Src, (int)UnityEngine.Rendering.BlendMode.One);
-                brush.SetInt(Dst, (int)UnityEngine.Rendering.BlendMode.OneMinusSrcColor); // towards white, leaving the cut-outs of leaves alone
                 brush.SetInt("_Cull", 0); brush.SetInt("_ZWrite", 0); brush.SetInt("_ZTest", 8);
                 return true;
             }
         }
 
-        internal Paint(Texture source, bool patchy)
+        internal Paint(Texture source, bool patchy, bool wipe = false, int most = 2048)
         {
-            this.source = source; this.patchy = patchy;
+            this.source = source; this.patchy = patchy; this.wipe = wipe;
             int w = source.width, h = source.height;
-            while (w > 2048 || h > 2048) { w /= 2; h /= 2; }
+            while (w > most || h > most) { w /= 2; h /= 2; }
             Copy = new RenderTexture(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { useMipMap = true, autoGenerateMips = false, wrapModeU = source.wrapModeU, wrapModeV = source.wrapModeV, filterMode = source.filterMode, anisoLevel = source.anisoLevel, mipMapBias = source.mipMapBias, name = source.name + " with snow", hideFlags = HideFlags.HideAndDontSave };
             Copy.Create();
             Bytes += (long)w * h * 16 / 3;
@@ -41,21 +39,30 @@ namespace NuclearChristmas
 
         internal void Draw(float white)
         {
-            if (Mathf.Abs(white - drawn) < 0.004f && Copy.IsCreated()) return;
-            drawn = white;
+            if (Mathf.Abs(white - drawn) < 0.004f && bright == Plugin.Bright.Value && Copy.IsCreated()) return;
+            drawn = white; bright = Plugin.Bright.Value;
             RenderTexture was = RenderTexture.active;
             Graphics.Blit(source, Copy);
             RenderTexture.active = Copy;
             GL.PushMatrix();
             GL.LoadOrtho();
-            brush.SetPass(0);
-            GL.Begin(GL.QUADS);
-            int n = patchy ? 64 : 1;
-            for (int x = 0; x < n; x++) for (int y = 0; y < n; y++) { Corner(x, y, n, white); Corner(x, y + 1, n, white); Corner(x + 1, y + 1, n, white); Corner(x + 1, y, n, white); }
-            GL.End();
+            // First what is there fades, then the snow is added; the see-through part of the picture, such as the cut-outs of leaves, stays as it is.
+            Layer(white, true);
+            if (!wipe) Layer(white, false);
             GL.PopMatrix();
             Copy.GenerateMips();
             RenderTexture.active = was;
+        }
+
+        private void Layer(float white, bool fade)
+        {
+            brush.SetInt(Src, (int)(fade ? UnityEngine.Rendering.BlendMode.Zero : UnityEngine.Rendering.BlendMode.One));
+            brush.SetInt(Dst, (int)(fade ? UnityEngine.Rendering.BlendMode.SrcColor : UnityEngine.Rendering.BlendMode.One));
+            brush.SetPass(0);
+            GL.Begin(GL.QUADS);
+            int n = patchy ? 64 : 1;
+            for (int x = 0; x < n; x++) for (int y = 0; y < n; y++) { Corner(x, y, n, white, fade); Corner(x, y + 1, n, white, fade); Corner(x + 1, y + 1, n, white, fade); Corner(x + 1, y, n, white, fade); }
+            GL.End();
         }
 
         internal bool Fresh { get { return drawn >= 0f && Copy.IsCreated(); } }
@@ -63,11 +70,12 @@ namespace NuclearChristmas
         private static readonly float[] patches = Patches();
         private static float[] Patches() { float[] f = new float[64 * 64]; for (int x = 0; x < 64; x++) for (int y = 0; y < 64; y++) f[y * 64 + x] = 0.55f + 0.9f * Noise(x / 64f, y / 64f); return f; }
 
-        private void Corner(int x, int y, int n, float white)
+        private void Corner(int x, int y, int n, float white, bool fade)
         {
             float w = white;
             if (patchy) w = Mathf.Clamp01(white * patches[y % n * n + x % n]);
-            GL.Color(new Color(w * 0.93f, w * 0.96f, w, 0f));
+            float b = w * bright;
+            GL.Color(fade ? new Color(1f - w, 1f - w, 1f - w, 1f) : new Color(b * 0.93f, b * 0.97f, b * 1.03f, 0f));
             GL.Vertex3(x / (float)n, y / (float)n, 0f);
         }
 

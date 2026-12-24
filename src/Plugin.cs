@@ -10,16 +10,16 @@ namespace NuclearChristmas
 {
     public enum StartSnow { Remember, Bare, Light, Half, Full }
 
-    [BepInPlugin(Id, "Nuclear Christmas", "0.1.0")]
+    [BepInPlugin(Id, "Nuclear Christmas", "0.2.0")]
     public class Plugin : BaseUnityPlugin
     {
         public const string Id = "ragessler.nuclearchristmas";
         internal static ManualLogSource Log;
 
-        internal static ConfigEntry<bool> On, Trees, Fields, Bushes, Falling, Tree, Passing;
+        internal static ConfigEntry<bool> On, Trees, Fields, Bushes, Falling, Tree, Big, Ships, Passing;
         internal static ConfigEntry<Season> Christmas;
         internal static ConfigEntry<StartSnow> Start;
-        internal static ConfigEntry<float> BuildUp, Melt, Threshold, First, Between, Paved, Roofs, Sight;
+        internal static ConfigEntry<float> BuildUp, Melt, Threshold, First, Between, Paved, Roofs, Bright, Sight;
         internal static ConfigEntry<int> Flakes;
         internal static ConfigEntry<KeyboardShortcut> More, Less;
 
@@ -39,14 +39,17 @@ namespace NuclearChristmas
             Bushes = Config.Bind("Cover", "Bushes", true, "Snow on grass and bushes, which also sink into it.");
             Paved = Config.Bind("Cover", "Paved", 0.45f, new ConfigDescription("How white roads, runways and city ground get, 0 being cleared and 1 buried.", new AcceptableValueRange<float>(0f, 1f)));
             Roofs = Config.Bind("Cover", "Roofs", 0.75f, new ConfigDescription("How white house roofs get. Large buildings use one picture for walls and roof and stay as they are.", new AcceptableValueRange<float>(0f, 1f)));
+            Bright = Config.Bind("Cover", "Brightness", 0.5f, new ConfigDescription("How bright lying snow is. Lower it if the snow glares in sunlight, raise it for purer white.", new AcceptableValueRange<float>(0.2f, 1f)));
             Passing = Config.Bind("Storm", "PassingStorms", true, "Brings a snowstorm now and then, whatever the mission's weather, and puts the weather back afterwards. Single player only.");
             Between = Config.Bind("Storm", "MinutesBetween", 25f, new ConfigDescription("About how long it stays quiet between passing storms.", new AcceptableValueRange<float>(3f, 180f)));
             Falling = Config.Bind("Storm", "FallingSnow", true, "Falling snow round the camera while it snows.");
             Flakes = Config.Bind("Storm", "Flakes", 5000, new ConfigDescription("How many flakes at the height of a storm.", new AcceptableValueRange<int>(200, 12000)));
             Sight = Config.Bind("Storm", "VisibilityKm", 6f, new ConfigDescription("How far you can see at the height of a storm. Only your own view: the computer's pilots and radar are not affected. 0: leave the game's own haze.", new AcceptableValueRange<float>(0f, 40f)));
 
-            Christmas = Config.Bind("Christmas", "Decorations", Season.December, "Coloured lights and a tree at every airbase. December: from 1 December to 6 January.");
+            Christmas = Config.Bind("Christmas", "Decorations", Season.December, "Coloured lights on buildings and ships, and a tree at every airbase. December: from 1 December to 6 January.");
             Tree = Config.Bind("Christmas", "Tree", true, "A decorated tree at airbases with room for one. It is only a picture: nothing can hit it.");
+            Big = Config.Bind("Christmas", "BigBuildings", true, "Lights on city towers, factories and other big buildings away from the airbases.");
+            Ships = Config.Bind("Christmas", "Ships", true, "Lights on ships. They go out when the ship is sunk.");
 
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) { Logger.LogInfo("no graphics, nothing to do"); return; }
             Harmony h = new Harmony(Id); h.PatchAll(typeof(Haze)); h.PatchAll(typeof(NoThunder));

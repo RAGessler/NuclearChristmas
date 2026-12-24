@@ -72,7 +72,7 @@ namespace NuclearChristmas
             Notes(sky, cover);
             for (int w = 0; w < 40 && Festive.InSeason() && Festive.Note == ""; w++) yield return new WaitForSecondsRealtime(0.5f);
             if (Festive.Trees.Count > 0) { GlobalPosition q = Festive.Trees.OrderBy(x => new Vector3(x.x - views[0].Look.x, 0f, x.z - views[0].Look.z).magnitude).First(); GlobalPosition look = new GlobalPosition(q.x, q.y + 8f, q.z); int nv = 0;
-                foreach (float[] o in new[] { new[] { 30f, 14f, 5f }, new[] { -120f, 90f, 45f } }) { Vector3 rel = new Vector3(o[0], 0f, o[1]); Add(nv++ == 0 ? "tree" : "base", q.x + rel.x, q.z + rel.z, o[2], look, 60f); views[views.Count - 1].At = new GlobalPosition(q.x + rel.x, q.y + o[2], q.z + rel.z); } }
+                foreach (float[] o in new[] { new[] { 30f, 14f, 5f }, new[] { -120f, 90f, 45f }, new[] { 11f, 6f, 3f } }) { Vector3 rel = new Vector3(o[0], 0f, o[1]); Add(nv == 0 ? "tree" : nv == 1 ? "base" : "close", q.x + rel.x, q.z + rel.z, o[2], look, 60f); views[views.Count - 1].At = new GlobalPosition(q.x + rel.x, q.y + o[2], q.z + rel.z); nv++; } }
             foreach (string line in File.ReadAllLines(Path.Combine(LabPlugin.Folder, "job.txt")))
             {
                 if (line.Trim().Length == 0 || line.StartsWith("#")) continue;
@@ -94,6 +94,18 @@ namespace NuclearChristmas
                     Say("ON THE NEXT MAP " + State());
                     if (!k.ContainsKey("views")) continue;
                 }
+                if (k.ContainsKey("hidden"))
+                {
+                    foreach (Material x in Resources.FindObjectsOfTypeAll<Material>()) if (x.shader != null && x.shader.name == "Shader Graphs/TerrainShader2") foreach (string q in x.GetTexturePropertyNames()) if (q.StartsWith("_SampleTexture2D") || k["hidden"] == "all")
+                    { Texture t = x.GetTexture(q); if (t != null) { RenderTexture small = RenderTexture.GetTemporary(8, 8, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB), was0 = RenderTexture.active; Graphics.Blit(t, small); RenderTexture.active = small; Texture2D read = new Texture2D(8, 8); read.ReadPixels(new Rect(0, 0, 8, 8), 0, 0); Color sum = Color.clear; foreach (Color z in read.GetPixels()) sum += z / 64f; RenderTexture.active = was0; Say("HIDDEN " + x.name + " " + q.Replace("_Texture_1_Texture2D", "") + " = " + t.name + " " + t.width + " " + t.graphicsFormat + " average " + sum); } }
+                    continue;
+                }
+                if (k.ContainsKey("swap")) { Texture2D g = Grey(1f); float v = F("swap", 0.6f); g.SetPixels(Enumerable.Repeat(k.ContainsKey("red") ? new Color(1f, 0f, 0f, F("red", 1f)) : new Color(v, v, v, F("alpha", 1f)), 16).ToArray()); g.Apply(); foreach (Material x in Resources.FindObjectsOfTypeAll<Material>()) if (x.shader != null && x.shader.name == "Shader Graphs/TerrainShader2") foreach (string q in x.GetTexturePropertyNames()) if (k["which"].Split(',').Any(z => q.Contains(z))) x.SetTexture(q, g); }
+                foreach (string nm in k.Keys.Where(z => z.StartsWith("mat."))) foreach (Material x in Resources.FindObjectsOfTypeAll<Material>()) if (x.shader != null && x.shader.name == "Shader Graphs/TerrainShader2") x.SetFloat(nm.Substring(4), F(nm, 0f));
+                if (k.ContainsKey("cutouts")) { foreach (var g in Resources.FindObjectsOfTypeAll<Material>().Where(x => x.shader != null && (x.IsKeywordEnabled("_ALPHATEST_ON") || x.shader.name.Contains("Tree") || x.shader.name.Contains("Foliage"))).GroupBy(x => x.shader.name + " | " + string.Join(" ", x.shaderKeywords))) Say("CUTOUT " + g.Key + " | " + string.Join(", ", g.Select(x => x.name).Distinct().Take(6).ToArray()) + " | props " + string.Join(" ", Enumerable.Range(0, g.First().shader.GetPropertyCount()).Select(z => g.First().shader.GetPropertyName(z)).Take(40).ToArray())); continue; }
+                if (k.ContainsKey("census")) { Census(); continue; }
+                if (k.ContainsKey("fleet")) { yield return Fleet(k["fleet"]); continue; }
+                if (k.ContainsKey("sink")) { int lit = Lit(); foreach (Ship x in FindObjectsByType<Ship>(FindObjectsSortMode.None)) x.Networkdisabled = true; yield return new WaitForSecondsRealtime(1.5f); Say("SINK lights " + lit + " to " + Lit()); continue; }
                 if (k.ContainsKey("legacy")) AccessTools.Method(typeof(LevelInfo), "SetCloudRenderingMode").Invoke(sky, new object[] { k["legacy"] == "0" });
                 Snow.Worst = Snow.WorstLook = 0f;
                 if (k.ContainsKey("passing"))
@@ -157,6 +169,53 @@ namespace NuclearChristmas
             foreach (Material x in Resources.FindObjectsOfTypeAll<Material>()) if (x.name.StartsWith("Terrain_naval") && x.HasProperty("_snowmask")) Say("MASK " + x.name + " / " + x.shader.name + " " + x.GetTexture("_snowmask") + " level " + x.GetFloat("_snow_level") + " divisions " + (x.HasProperty("_divisions") ? x.GetVector("_divisions").ToString() : "") + " offset " + (x.HasProperty("_offset") ? x.GetVector("_offset").ToString() : "") + " st " + x.GetTextureScale("_snowmask") + x.GetTextureOffset("_snowmask"));
             Say("FESTIVE " + Festive.Note);
             Say("COVER " + cover.Count() + " | flakes " + Flurry.Used);
+        }
+
+        // One ship of each kind in a row beside a carrier, and a look at the tallest part of town.
+        private IEnumerator Fleet(string kinds)
+        {
+            var towers = FindObjectsByType<MapBuilding>(FindObjectsSortMode.None).Where(x => x.name.StartsWith("highrise")).Select(x => x.transform.position.ToGlobalPosition()).ToList();
+            if (towers.Count > 0)
+            {
+                GlobalPosition town = towers.OrderByDescending(x => towers.Count(y => (x - y).magnitude < 700f)).First();
+                foreach (float[] o in new[] { new[] { 900f, 420f, 0f }, new[] { 380f, 60f, 1f }, new[] { 5000f, 900f, 2f } })
+                    views.Add(new View { Name = o[2] == 0f ? "city" : o[2] == 1f ? "street" : "far", At = new GlobalPosition(town.x + o[0] * 0.7f, town.y + o[1], town.z - o[0] * 0.7f), Look = new GlobalPosition(town.x, town.y + 110f, town.z), Fov = 60f });
+            }
+            Ship first = FindObjectsByType<Ship>(FindObjectsSortMode.None).OrderByDescending(x => x.definition.length).FirstOrDefault();
+            if (first == null) { Say("FLEET no ship here"); yield break; }
+            GlobalPosition c = first.transform.position.ToGlobalPosition(); Vector3 ahead = first.transform.forward, side = first.transform.right;
+            Vector3 row = new[] { side, -side, ahead, -ahead }.OrderBy(d => Enumerable.Range(1, 13).Sum(j => Ground(c.x + d.x * 250f * j, c.z + d.z * 250f * j) > 0.5f ? 1 : 0)).First(); int i = 1;
+            List<Ship> all = new List<Ship>();
+            foreach (ShipDefinition d in Encyclopedia.i.ships.Where(x => kinds == "all" || kinds.Split(',').Contains(x.jsonKey)))
+            {
+                GlobalPosition at = new GlobalPosition(c.x + row.x * 350f * i, d.spawnOffset.y, c.z + row.z * 350f * i); i++;
+                Ship made = NetworkSceneSingleton<Spawner>.i.SpawnShip(d.unitPrefab, at, first.transform.rotation, FactionRegistry.GetAllHQs().First(), "lab" + d.jsonKey, 1f, true);
+                foreach (Rigidbody rb in made.GetComponentsInChildren<Rigidbody>()) { rb.position = rb.transform.position; rb.rotation = rb.transform.rotation; }
+                Physics.SyncTransforms(); all.Add(made);
+                Say("FLEET placed " + d.jsonKey + " wanted " + at.x.ToString("0") + " " + at.z.ToString("0") + " got " + made.transform.position.ToGlobalPosition().x.ToString("0") + " " + made.transform.position.ToGlobalPosition().z.ToString("0") + " bodies " + made.GetComponentsInChildren<Rigidbody>().Length + " origin " + new GlobalPosition(0f, 0f, 0f).ToLocalPosition());
+                yield return new WaitForFixedUpdate();
+            }
+            yield return new WaitForSecondsRealtime(10f);
+            foreach (Ship x in all)
+            {
+                if (x == null) { Say("FLEET one is gone"); continue; }
+                GlobalPosition at = x.transform.position.ToGlobalPosition(); float l = x.definition.length; Vector3 off = x.transform.forward * l * 0.35f + x.transform.right * l * 0.75f;
+                Say("FLEET " + x.definition.jsonKey + " at " + at.x.ToString("0") + " " + at.y.ToString("0.0") + " " + at.z.ToString("0") + " spawned at height " + x.definition.spawnOffset.y + " disabled " + x.disabled + " ground " + Ground(at.x, at.z).ToString("0.0"));
+                views.Add(new View { Name = x.definition.jsonKey, At = new GlobalPosition(at.x + off.x, l * 0.2f + 4f, at.z + off.z), Look = new GlobalPosition(at.x, x.definition.height * 0.25f, at.z), Fov = 60f });
+            }
+            for (int w = 0; w < 40 && Festive.Note == ""; w++) yield return new WaitForSecondsRealtime(0.5f);
+            foreach (ParticleSystem x in FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None).Where(x => x.name.StartsWith("lights of "))) Say("LIT " + x.name + " " + x.main.maxParticles);
+            Say("FLEET " + Festive.Note + " worst frame while hanging " + Festive.Worst.ToString("0.0") + " ms");
+        }
+
+        // What stands and floats about, by kind, with its size.
+        private static void Census()
+        {
+            foreach (var g in FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None).Where(r => r.enabled && r.bounds.size.y > 12f && Mathf.Max(r.bounds.size.x, r.bounds.size.z) > 12f && r.bounds.size.x < 900f && r.sharedMaterial != null && !r.sharedMaterial.shader.name.Contains("Terrain"))
+                .GroupBy(r => { Component o = r.GetComponentInParent<Building>(); if (o == null) o = r.GetComponentInParent<MapBuilding>(); if (o == null) o = r.GetComponentInParent<Scenery>(); if (o == null) o = r.GetComponentInParent<Ship>(); return (o != null ? o.GetType().Name + " " + o.name : "none " + r.transform.root.name + "/" + (r.transform.parent != null ? r.transform.parent.name : "") + "/" + r.name).Replace("(Clone)", "").TrimEnd(' ', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '(', ')'); }).OrderByDescending(g => g.Count()).Take(130))
+            { MeshRenderer r = g.OrderByDescending(x => x.bounds.size.y).First(); Building b = r.GetComponentInParent<Building>(); Collider c = r.GetComponentInParent<Collider>(); Say("CENSUS " + g.Count() + " x " + g.Key + " size " + r.bounds.size.ToString("0") + " layer " + LayerMask.LayerToName(r.gameObject.layer) + " collider " + (c != null ? c.GetType().Name + " " + LayerMask.LayerToName(c.gameObject.layer) : "none") + (b != null ? " airbase " + (b.GetComponentInParent<Airbase>() != null) : "") + " mat " + r.sharedMaterial.name); }
+            foreach (var x in new Dictionary<string, int> { { "Building", FindObjectsByType<Building>(FindObjectsSortMode.None).Length }, { "MapBuilding", FindObjectsByType<MapBuilding>(FindObjectsSortMode.None).Length }, { "Scenery", FindObjectsByType<Scenery>(FindObjectsSortMode.None).Length }, { "Ship", FindObjectsByType<Ship>(FindObjectsSortMode.None).Length } }) Say("CENSUS total " + x.Key + " " + x.Value);
+            foreach (ShipDefinition d in Encyclopedia.i.ships) Say("CENSUS ship " + d.jsonKey + " '" + d.unitName + "' length " + d.length + " width " + d.width + " height " + d.height);
         }
 
         private static Texture2D Grey(float g) { Texture2D t = new Texture2D(4, 4, TextureFormat.RGBA32, false, true); t.SetPixels(Enumerable.Repeat(new Color(g, g, g, 1f), 16).ToArray()); t.Apply(); return t; }
@@ -223,10 +282,13 @@ namespace NuclearChristmas
         }
         private void Add(string name, float x, float z, float above, GlobalPosition look, float fov) { views.Add(new View { Name = name, At = new GlobalPosition(x, Mathf.Max(Ground(x, z), look.y) + above, z), Look = look, Fov = fov }); }
 
+        private static FieldInfo night;
         private void LateUpdate()
         {
             if (now == null) return;
             foreach (Canvas c in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) if (c.enabled) c.enabled = false;
+            if (NightVision.i != null && night == null) night = AccessTools.Field(typeof(NightVision), "postProcessing");
+            if (night != null && NightVision.i != null && ((Behaviour)night.GetValue(NightVision.i)).enabled) NightVision.Toggle(); // keys pressed elsewhere on this computer reach the game too
             CameraStateManager m = SceneSingleton<CameraStateManager>.i;
             if (m == null || m.mainCamera == null) return;
             Vector3 at = now.At.ToLocalPosition(), way = (now.Look.ToLocalPosition() - at).normalized;
