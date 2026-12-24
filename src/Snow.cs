@@ -22,7 +22,21 @@ namespace Whiteout
 
         private static string FileName { get { return Path.Combine(Paths.ConfigPath, Plugin.Id + ".lying.txt"); } }
 
+#if LAB
+        internal static float Worst, WorstLook;
+#endif
         private void Update()
+        {
+#if LAB
+            var watch = System.Diagnostics.Stopwatch.StartNew(); bool looked = Time.unscaledTime > nextLook;
+            Work();
+            float took = (float)watch.Elapsed.TotalMilliseconds; if (looked) WorstLook = Mathf.Max(WorstLook, took); else Worst = Mathf.Max(Worst, took);
+#else
+            Work();
+#endif
+        }
+
+        private void Work()
         {
             LevelInfo sky = NetworkSceneSingleton<LevelInfo>.i;
             MapSettings map = sky != null ? sky.LoadedMapSettings : null;
@@ -33,9 +47,9 @@ namespace Whiteout
             if (cover == null) return;
 
             float hard = Mathf.InverseLerp(Plugin.Threshold.Value, 1f, sky.conditions);
-            Fall = Mathf.MoveTowards(Fall, sky.conditions > Plugin.Threshold.Value ? Mathf.Lerp(0.25f, 1f, hard) : 0f, Time.deltaTime * 0.1f);
+            Fall = Mathf.MoveTowards(Fall, sky.conditions > Plugin.Threshold.Value ? Mathf.Lerp(0.15f, 1f, hard) : 0f, Time.deltaTime * 0.1f);
             if (Fall > 0f) Amount += Fall * Time.deltaTime / (Plugin.BuildUp.Value * 60f);
-            else if (Plugin.Melt.Value > 0f && sky.conditions < 0.45f) Amount -= Mathf.Clamp01(sky.GetAmbientLight()) * Time.deltaTime / (Plugin.Melt.Value * 60f);
+            else if (Plugin.Melt.Value > 0f && sky.conditions < Plugin.Threshold.Value * 0.85f) Amount -= Mathf.Clamp01(sky.GetAmbientLight()) * Time.deltaTime / (Plugin.Melt.Value * 60f);
             if (Plugin.More.Value.IsDown()) Amount += 0.1f;
             if (Plugin.Less.Value.IsDown()) Amount -= 0.1f;
             Amount = Mathf.Clamp01(Amount);
@@ -56,7 +70,7 @@ namespace Whiteout
                 case StartSnow.Light: Amount = 0.25f; break;
                 case StartSnow.Half: Amount = 0.55f; break;
                 case StartSnow.Full: Amount = 1f; break;
-                default: float was; Amount = Read().TryGetValue(Name(map), out was) ? was : 0f; break;
+                default: float was; Amount = Read().TryGetValue(Name(map), out was) ? was : Plugin.First.Value; break;
             }
             cover = new Cover(sky, map);
             Plugin.Log.LogInfo("snow on " + Name(map) + " starts at " + Amount.ToString("0.00", CultureInfo.InvariantCulture));

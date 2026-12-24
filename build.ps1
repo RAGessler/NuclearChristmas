@@ -5,9 +5,9 @@ if ($Lab) { $Game = [IO.Path]::GetFullPath("$PSScriptRoot\..\..\NuclearOption-Sn
 $managed = "$Game\NuclearOption_Data\Managed"
 $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $refs = @('mscorlib','netstandard','System','System.Core','UnityEngine','UnityEngine.CoreModule','UnityEngine.PhysicsModule','UnityEngine.AudioModule','UnityEngine.InputLegacyModule','UnityEngine.ScreenCaptureModule','UnityEngine.ParticleSystemModule','UnityEngine.UIModule','Assembly-CSharp','Mirage','UniTask' | % { "$managed\$_.dll" }) + "$Game\BepInEx\core\BepInEx.dll", "$Game\BepInEx\core\0Harmony.dll"
-$out = "$PSScriptRoot\dist\Whiteout.dll"; $files = @("$PSScriptRoot\src\*.cs")
-if ($Lab) { $out = "$Game\BepInEx\plugins\Whiteout\Whiteout.dll"; $files += "$PSScriptRoot\lab\*.cs" }
+$out = "$PSScriptRoot\dist\Whiteout.dll"; $extra = "/warn:4"; $files = @("$PSScriptRoot\src\*.cs")
+if ($Lab) { $out = "$Game\BepInEx\plugins\Whiteout\Whiteout.dll"; $files += "$PSScriptRoot\lab\*.cs"; $extra = "/define:LAB" }
 New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
-& $csc /nologo /noconfig /nostdlib+ /target:library /optimize+ /nowarn:1701,1702 "/out:$out" ($refs | % { "/reference:$_" }) $files
+& $csc /nologo /noconfig /nostdlib+ /target:library /optimize+ $extra /nowarn:1701,1702 "/out:$out" ($refs | % { "/reference:$_" }) $files
 if ($LASTEXITCODE) { throw "build failed" }
 "built $out"

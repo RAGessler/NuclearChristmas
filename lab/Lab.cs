@@ -63,6 +63,7 @@ namespace Whiteout
             LevelInfo sky = NetworkSceneSingleton<LevelInfo>.i;
             AccessTools.Field(typeof(LevelInfo), "conditionsRandomRange").SetValue(sky, 0f);
             AccessTools.Field(typeof(LevelInfo), "windRandomRange").SetValue(sky, 0f);
+            Plugin.Passing.Value = false; // the tests choose their own weather
             Viewpoints(sky);
             CameraStateManager m = SceneSingleton<CameraStateManager>.i;
             m.SwitchState(m.freeState);
@@ -93,6 +94,42 @@ namespace Whiteout
                     Say("ON THE NEXT MAP " + State());
                     if (!k.ContainsKey("views")) continue;
                 }
+                if (k.ContainsKey("legacy")) AccessTools.Method(typeof(LevelInfo), "SetCloudRenderingMode").Invoke(sky, new object[] { k["legacy"] == "0" });
+                Snow.Worst = Snow.WorstLook = 0f;
+                if (k.ContainsKey("passing"))
+                {
+                    Plugin.Passing.Value = true; Time.timeScale = 6f; yield return null; Storms.I.Left = 1f;
+                    for (int i = 0; i < 14; i++)
+                    {
+                        if (i == 8) { ScreenCapture.CaptureScreenshot(Path.Combine(LabPlugin.Folder, k["name"] + "_runway.png")); yield return null; Storms.I.Left = 1f; }
+                        yield return new WaitForSecondsRealtime(2.5f);
+                        Say(string.Format(Plain, "PASSING t {0:0} here {1} weather {2:0.00} falling {3:0.00} snow {4:0.000} state {5}", Time.time, Storms.I.Here, sky.conditions, Snow.Fall, Snow.Amount, GameManager.gameState));
+                    }
+                    Time.timeScale = 1f; Plugin.Passing.Value = false; continue;
+                }
+                if (k.ContainsKey("plane"))
+                {
+                    AircraftDefinition d = Encyclopedia.i.aircraft.First(x => x.jsonKey == k["plane"]);
+                    BasePlayer own; GameManager.GetLocalPlayer(out own); Player me = own as Player;
+                    FactionHQ hq = me != null && me.HQ != null ? me.HQ : FactionRegistry.GetAllHQs().First();
+                    if (me != null && me.HQ == null) me.SetFaction(hq);
+                    GlobalPosition p0 = views[2].At; Quaternion face = Quaternion.LookRotation(new Vector3(1f, 0f, 0.3f));
+                    Aircraft mine = NetworkSceneSingleton<Spawner>.i.SpawnAircraft(me, d.unitPrefab, d.aircraftParameters.DefaultPlayerLoadout, 0.5f, new LiveryKey(d.aircraftParameters.GetFirstLiveryForFaction(hq.faction)), new GlobalPosition(p0.x, p0.y + 700f, p0.z), face, face * Vector3.forward * 170f, null, hq, "me" + k["name"], 1f, 1f);
+                    now = null;
+                    yield return new WaitForSecondsRealtime(1f);
+                    CameraStateManager cm = SceneSingleton<CameraStateManager>.i;
+                    cm.SetFollowingUnit(mine);
+                    AccessTools.Method(typeof(LevelInfo), "SetWeather").Invoke(sky, new object[] { F("weather", 0.8f), 0.1f }); AccessTools.Field(typeof(LevelInfo), "conditions").SetValue(sky, F("weather", 0.8f)); Snow.Fall = 0.7f; Snow.Amount = F("amount", 1f);
+                    foreach (var st in new Dictionary<string, CameraBaseState> { { "cockpit", cm.cockpitState }, { "chase", cm.chaseState } })
+                    {
+                        cm.SwitchState(st.Value);
+                        yield return new WaitForSecondsRealtime(2f);
+                        ScreenCapture.CaptureScreenshot(Path.Combine(LabPlugin.Folder, k["name"] + "_" + st.Key + ".png"));
+                        yield return new WaitForSecondsRealtime(0.3f);
+                    }
+                    Say("PLANE " + mine.name + " speed " + mine.speed.ToString("0") + " player " + (me != null));
+                    break; // one aircraft a run: the game does not like losing the one it follows
+                }
                 if (k.ContainsKey("wreck")) { yield return new WaitForSecondsRealtime(1.2f); int lit = Lit(); foreach (Building b in FindObjectsByType<Building>(FindObjectsSortMode.None)) b.disabled = true; yield return new WaitForSecondsRealtime(1.5f); Say("WRECK lights " + lit + " to " + Lit()); }
                 sky.SetTimeOfDay(F("hour", 11f));
                 float weather = F("weather", 0.1f);
@@ -115,7 +152,7 @@ namespace Whiteout
                     ScreenCapture.CaptureScreenshot(Path.Combine(LabPlugin.Folder, k["name"] + "_" + v.Name + ".png"));
                     yield return new WaitForSecondsRealtime(0.25f);
                 }
-                Say(string.Format(Plain, "STEP {0}: weather {1:0.00} falling {2:0.00} snow {3:0.000} to {4:0.000} in {5:0.0} s, fog {6:0.000000} {7}, cloud base {8:0}", k["name"], sky.conditions, Snow.Fall, was, Snow.Amount, Time.time - from, RenderSettings.fogDensity, RenderSettings.fogMode, sky.cloudHeight));
+                Say(string.Format(Plain, "STEP {0}: weather {1:0.00} falling {2:0.00} snow {3:0.000} to {4:0.000} in {5:0.0} s, fog {6:0.000000} {7}, cloud base {8:0}, worst frame of ours {9:0.0} ms, looking round {10:0.0} ms", k["name"], sky.conditions, Snow.Fall, was, Snow.Amount, Time.time - from, RenderSettings.fogDensity, RenderSettings.fogMode, sky.cloudHeight, Snow.Worst, Snow.WorstLook));
             }
             foreach (Material x in Resources.FindObjectsOfTypeAll<Material>()) if (x.name.StartsWith("Terrain_naval") && x.HasProperty("_snowmask")) Say("MASK " + x.name + " / " + x.shader.name + " " + x.GetTexture("_snowmask") + " level " + x.GetFloat("_snow_level") + " divisions " + (x.HasProperty("_divisions") ? x.GetVector("_divisions").ToString() : "") + " offset " + (x.HasProperty("_offset") ? x.GetVector("_offset").ToString() : "") + " st " + x.GetTextureScale("_snowmask") + x.GetTextureOffset("_snowmask"));
             Say("FESTIVE " + Festive.Note);

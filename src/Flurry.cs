@@ -101,7 +101,8 @@ namespace Whiteout
             Color haze = RenderSettings.fogColor;
             float grey = haze.grayscale;
             look.SetColor("_BaseColor", new Color(Mathf.Lerp(haze.r, grey, 0.6f), Mathf.Lerp(haze.g, grey, 0.6f), Mathf.Lerp(haze.b, grey, 0.6f), 0f) * 2.4f + new Color(0.004f, 0.004f, 0.004f, 0.9f));
-            Color32 colour = Color.white;
+            // Fainter the faster you fly, or the streaks would hide what you are flying at.
+            Color32 colour = new Color(1f, 1f, 1f, Mathf.Lerp(1f, 0.45f, (speed - wind).magnitude / 220f));
             float bx = Rest(drift.x - camera.x), by = Rest(-camera.y), bz = Rest(drift.z - camera.z);
             for (int i = 0; i < count; i++)
             {

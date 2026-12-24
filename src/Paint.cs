@@ -58,10 +58,15 @@ namespace Whiteout
             RenderTexture.active = was;
         }
 
+        internal bool Fresh { get { return drawn >= 0f && Copy.IsCreated(); } }
+
+        private static readonly float[] patches = Patches();
+        private static float[] Patches() { float[] f = new float[64 * 64]; for (int x = 0; x < 64; x++) for (int y = 0; y < 64; y++) f[y * 64 + x] = 0.55f + 0.9f * Noise(x / 64f, y / 64f); return f; }
+
         private void Corner(int x, int y, int n, float white)
         {
             float w = white;
-            if (patchy) w = Mathf.Clamp01(white * (0.55f + 0.9f * Noise((x % n) / (float)n, (y % n) / (float)n)));
+            if (patchy) w = Mathf.Clamp01(white * patches[y % n * n + x % n]);
             GL.Color(new Color(w * 0.93f, w * 0.96f, w, 0f));
             GL.Vertex3(x / (float)n, y / (float)n, 0f);
         }

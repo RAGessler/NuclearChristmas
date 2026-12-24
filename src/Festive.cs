@@ -184,7 +184,7 @@ namespace Whiteout
                 float up = Mathf.Pow(i / 150f, 0.85f), y = Mathf.Lerp(1.8f, tall - 0.8f, up), turn = i * 0.42f, r = Mathf.Lerp(4.5f, 0.35f, up) * 0.98f;
                 p.Bulbs.Add(new Bulb { At = root.InverseTransformPoint(foot + new Vector3(Mathf.Sin(turn) * r, y, Mathf.Cos(turn) * r)), Colour = Colours[i % Colours.Length], Size = 0.42f, Beat = i * 1.7f });
             }
-            p.Bulbs.Add(new Bulb { At = root.InverseTransformPoint(foot + Vector3.up * (tall + 0.7f)), Colour = new Color32(255, 215, 110, 70), Size = 2.6f, Beat = -1f });
+            p.Bulbs.Add(new Bulb { At = root.InverseTransformPoint(foot + Vector3.up * (tall + 0.7f)), Colour = new Color32(255, 200, 90, 20), Size = 2.8f, Beat = -1f });
             Star(tree.transform, tall + 0.75f);
             Trees.Add(foot.ToGlobalPosition());
         }

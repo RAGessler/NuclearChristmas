@@ -48,8 +48,9 @@ namespace Whiteout
                 if (m.HasProperty(Level)) { if (shader == "Shader Graphs/TerrainShader2") { Keep(m, Level, 'n'); Keep(m, Mask, 'p'); ground.Add(m); } continue; }
                 if (m.HasProperty("_ColorLush") && m.HasProperty("_ColorAltitude"))
                 {
-                    Func<float> share = () => Plugin.Trees.Value ? 0.55f : 0f;
-                    Hang(m, "_BaseMap", share, false);
+                    // Only a dusting on the leaves' own picture: more, and they turn into flat shapes wherever the sun is not on them.
+                    Func<float> share = () => Plugin.Trees.Value ? 0.6f : 0f, dust = () => Plugin.Trees.Value ? 0.26f : 0f;
+                    Hang(m, "_BaseMap", dust, true);
                     Tint(m, "_ColorLush", Frost, share); Tint(m, "_ColorAltitude", Frost, share); Tint(m, "_BaseColor", Frost, share);
                 }
                 else if (shader == "Shader Graphs/Fields1")
@@ -115,7 +116,13 @@ namespace Whiteout
             old[key] = o;
         }
 
-        internal void Tick() { if (white > 0f && heights.Work()) Show(white); }
+        private readonly Queue<Hung> waiting = new Queue<Hung>();
+        private float lowNow;
+        internal void Tick()
+        {
+            if (white > 0f && heights.Work()) Show(white);
+            if (waiting.Count > 0) { Hung h = waiting.Dequeue(); float w = lowNow * h.Share(); if (w > 0f) h.Paint.Draw(w); }
+        }
 
         // Peaks first, then everything, then the steep sides: how the game's own number has to run for that.
         private static readonly AnimationCurve Run = new AnimationCurve(new Keyframe(0f, 0f, 0f, 1f), new Keyframe(0.25f, 0.24f, 0.8f, 0.8f), new Keyframe(0.5f, 0.42f, 0.7f, 0.7f), new Keyframe(0.75f, 0.62f, 1.2f, 1.2f), new Keyframe(1f, 1.5f, 5f, 0f));
@@ -132,7 +139,9 @@ namespace Whiteout
             }
             // The rest lies mostly in the lowlands: it follows once the ground round it turns white.
             float low = Mathf.SmoothStep(0f, 1f, early ? Mathf.InverseLerp(0.08f, 0.35f, amount) : Mathf.InverseLerp(0.5f, 0.8f, amount));
-            foreach (Hung h in paints.Values) if (h.Paint != null && low * h.Share() > 0f) h.Paint.Draw(low * h.Share());
+            lowNow = low;
+            // The first time all at once, after that one picture a frame.
+            foreach (Hung h in paints.Values) if (h.Paint != null && low * h.Share() > 0f) { if (!h.Paint.Fresh) h.Paint.Draw(low * h.Share()); else if (!waiting.Contains(h)) waiting.Enqueue(h); }
             foreach (var p in hangings) if (p.Key != null) p.Key.SetTexture(p.Value.Key, low * p.Value.Value.Share() > 0f ? p.Value.Value.Paint.Copy : old[Key(p.Key, p.Value.Key)].Picture);
             foreach (Tinted t in tints) if (t.On != null) t.On.SetColor(t.Name, Color.Lerp(t.From, t.To, low * t.Share()));
             Bushes(Plugin.Bushes.Value ? low : 0f);
