@@ -25,7 +25,7 @@ A Nuclear Option mod that brings winter: snow that builds up on the ground durin
 
 ## Install
 
-Needs BepInEx 5. Download [`NuclearChristmas.dll`](https://github.com/RAGessler/NuclearChristmas/raw/main/dist/NuclearChristmas.dll) and put it in `Nuclear Option\BepInEx\plugins\NuclearChristmas\`.
+Needs BepInEx 5. Download [`NuclearChristmas.dll`](https://github.com/RAGessler/NuclearChristmas/releases/latest/download/NuclearChristmas.dll) and put it in `Nuclear Option\BepInEx\plugins\NuclearChristmas\`.
 
 ## Settings
 
