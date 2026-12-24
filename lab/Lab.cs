@@ -69,10 +69,31 @@ namespace Whiteout
             now = views[0];
             Cover cover = Snow.I.cover;
             Notes(sky, cover);
+            for (int w = 0; w < 40 && Festive.InSeason() && Festive.Note == ""; w++) yield return new WaitForSecondsRealtime(0.5f);
+            if (Festive.Trees.Count > 0) { GlobalPosition q = Festive.Trees.OrderBy(x => new Vector3(x.x - views[0].Look.x, 0f, x.z - views[0].Look.z).magnitude).First(); GlobalPosition look = new GlobalPosition(q.x, q.y + 8f, q.z); int nv = 0;
+                foreach (float[] o in new[] { new[] { 30f, 14f, 5f }, new[] { -120f, 90f, 45f } }) { Vector3 rel = new Vector3(o[0], 0f, o[1]); Add(nv++ == 0 ? "tree" : "base", q.x + rel.x, q.z + rel.z, o[2], look, 60f); views[views.Count - 1].At = new GlobalPosition(q.x + rel.x, q.y + o[2], q.z + rel.z); } }
             foreach (string line in File.ReadAllLines(Path.Combine(LabPlugin.Folder, "job.txt")))
             {
                 if (line.Trim().Length == 0 || line.StartsWith("#")) continue;
                 k = line.Split(';').Select(p => p.Split('=')).Where(p => p.Length == 2).ToDictionary(p => p[0].Trim(), p => p[1].Trim());
+                if (k.ContainsKey("leave"))
+                {
+                    now = null; Say("BEFORE LEAVING " + State());
+                    NetworkManagerNuclearOption.i.Stop(true);
+                    yield return new WaitForSecondsRealtime(6f);
+                    Say("IN THE MENU " + State());
+                    var parser = (MonoBehaviour)AccessTools.Field(typeof(NuclearOption.BuildScripts.CommandLineArgParser), "i").GetValue(null);
+                    AccessTools.Field(parser.GetType(), "missionName").SetValue(parser, k["leave"]);
+                    MethodInfo host = AccessTools.Method(parser.GetType(), "parseAutoHost");
+                    host.Invoke(parser, new object[] { Activator.CreateInstance(host.GetParameters()[0].ParameterType) });
+                    for (int w = 0; w < 80 && (NetworkSceneSingleton<LevelInfo>.i == null || !MissionManager.IsRunning || Snow.Map == null); w++) yield return new WaitForSecondsRealtime(0.5f);
+                    yield return new WaitForSecondsRealtime(4f);
+                    sky = NetworkSceneSingleton<LevelInfo>.i; m = SceneSingleton<CameraStateManager>.i; m.SwitchState(m.freeState);
+                    views.Clear(); Viewpoints(sky); now = views[0]; cover = Snow.I.cover;
+                    Say("ON THE NEXT MAP " + State());
+                    if (!k.ContainsKey("views")) continue;
+                }
+                if (k.ContainsKey("wreck")) { yield return new WaitForSecondsRealtime(1.2f); int lit = Lit(); foreach (Building b in FindObjectsByType<Building>(FindObjectsSortMode.None)) b.disabled = true; yield return new WaitForSecondsRealtime(1.5f); Say("WRECK lights " + lit + " to " + Lit()); }
                 sky.SetTimeOfDay(F("hour", 11f));
                 float weather = F("weather", 0.1f);
                 AccessTools.Method(typeof(LevelInfo), "SetWeather").Invoke(sky, new object[] { weather, 0.1f });
@@ -97,12 +118,22 @@ namespace Whiteout
                 Say(string.Format(Plain, "STEP {0}: weather {1:0.00} falling {2:0.00} snow {3:0.000} to {4:0.000} in {5:0.0} s, fog {6:0.000000} {7}, cloud base {8:0}", k["name"], sky.conditions, Snow.Fall, was, Snow.Amount, Time.time - from, RenderSettings.fogDensity, RenderSettings.fogMode, sky.cloudHeight));
             }
             foreach (Material x in Resources.FindObjectsOfTypeAll<Material>()) if (x.name.StartsWith("Terrain_naval") && x.HasProperty("_snowmask")) Say("MASK " + x.name + " / " + x.shader.name + " " + x.GetTexture("_snowmask") + " level " + x.GetFloat("_snow_level") + " divisions " + (x.HasProperty("_divisions") ? x.GetVector("_divisions").ToString() : "") + " offset " + (x.HasProperty("_offset") ? x.GetVector("_offset").ToString() : "") + " st " + x.GetTextureScale("_snowmask") + x.GetTextureOffset("_snowmask"));
+            Say("FESTIVE " + Festive.Note);
             Say("COVER " + cover.Count() + " | flakes " + Flurry.Used);
         }
 
         private static Texture2D Grey(float g) { Texture2D t = new Texture2D(4, 4, TextureFormat.RGBA32, false, true); t.SetPixels(Enumerable.Repeat(new Color(g, g, g, 1f), 16).ToArray()); t.Apply(); return t; }
         // One white strip across the map's picture, to see where the game puts it.
         private static Texture2D Split(int row) { Texture2D t = new Texture2D(32, 32, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Point }; for (int x = 0; x < 32; x++) for (int y = 0; y < 32; y++) { float g = y == row ? 1f : 0f; t.SetPixel(x, y, new Color(g, g, g, 1f)); } t.Apply(); return t; }
+
+        private static int Lit() { return FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None).Where(x => x.name.StartsWith("lights of ")).Sum(x => x.particleCount); }
+        // Anything of ours still in the game's own materials?
+        private static string State()
+        {
+            int ours = 0, all = 0; string levels = "";
+            foreach (Material x in Resources.FindObjectsOfTypeAll<Material>()) { if (x.shader == null || x.name.StartsWith("Whiteout")) continue; all++; foreach (int id in x.GetTexturePropertyNameIDs()) { Texture t = x.GetTexture(id); if (t != null && (t.name.EndsWith(" with snow") || t.name == "snow by height")) ours++; } if (x.shader.name == "Shader Graphs/TerrainShader2" && x.HasProperty("_snow_level")) levels += " " + x.GetFloat("_snow_level").ToString("0.00", Plain); }
+            return "map " + (Snow.Map != null ? Snow.Map.name : "none") + " snow " + Snow.Amount.ToString("0.000", Plain) + ", pictures of ours in use " + ours + " of " + all + " materials, copies " + Resources.FindObjectsOfTypeAll<RenderTexture>().Count(t => t.name.EndsWith(" with snow")) + " (" + Paint.Bytes / 1048576 + " MB), ground levels" + levels;
+        }
 
         private static BepInEx.Configuration.ConfigEntryBase Entry(string name)
         {

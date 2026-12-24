@@ -27,9 +27,10 @@ namespace Whiteout
             LevelInfo sky = NetworkSceneSingleton<LevelInfo>.i;
             MapSettings map = sky != null ? sky.LoadedMapSettings : null;
             bool want = map != null && Plugin.On.Value;
-            if (Map != null && (!want || map != Map)) End();
-            if (Map == null && Sky == null && want) Begin(sky, map);
-            if (Map == null) return;
+            // The game destroys its map when a mission ends, so what tells is the cover, not the map.
+            if (cover != null && (!want || map != Map)) End();
+            if (cover == null && want) Begin(sky, map);
+            if (cover == null) return;
 
             float hard = Mathf.InverseLerp(Plugin.Threshold.Value, 1f, sky.conditions);
             Fall = Mathf.MoveTowards(Fall, sky.conditions > Plugin.Threshold.Value ? Mathf.Lerp(0.25f, 1f, hard) : 0f, Time.deltaTime * 0.1f);

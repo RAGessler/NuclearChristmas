@@ -16,7 +16,8 @@ namespace Whiteout
         public const string Id = "ragessler.whiteout";
         internal static ManualLogSource Log;
 
-        internal static ConfigEntry<bool> On, Trees, Fields, Bushes, Falling;
+        internal static ConfigEntry<bool> On, Trees, Fields, Bushes, Falling, Tree;
+        internal static ConfigEntry<Season> Christmas;
         internal static ConfigEntry<StartSnow> Start;
         internal static ConfigEntry<float> BuildUp, Melt, Threshold, Paved, Roofs, Sight;
         internal static ConfigEntry<int> Flakes;
@@ -41,6 +42,9 @@ namespace Whiteout
             Flakes = Config.Bind("Storm", "Flakes", 5000, new ConfigDescription("How many flakes at the height of a storm.", new AcceptableValueRange<int>(200, 12000)));
             Sight = Config.Bind("Storm", "VisibilityKm", 6f, new ConfigDescription("How far you can see at the height of a storm. Only your own view: the computer's pilots and radar are not affected. 0: leave the game's own haze.", new AcceptableValueRange<float>(0f, 40f)));
 
+            Christmas = Config.Bind("Christmas", "Decorations", Season.December, "Coloured lights and a tree at every airbase. December: from 1 December to 6 January.");
+            Tree = Config.Bind("Christmas", "Tree", true, "A decorated tree at airbases with room for one. It is only a picture: nothing can hit it.");
+
             if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) { Logger.LogInfo("no graphics, nothing to do"); return; }
             new Harmony(Id).PatchAll(typeof(Haze));
             GameObject go = new GameObject("Whiteout");
@@ -48,6 +52,7 @@ namespace Whiteout
             DontDestroyOnLoad(go);
             go.AddComponent<Snow>();
             go.AddComponent<Flurry>();
+            go.AddComponent<Festive>();
         }
     }
 }
